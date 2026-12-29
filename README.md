@@ -99,9 +99,10 @@ The client is implemented as an instance of `Node.JS`'s `EventEmitter`, with the
 
 - `started` - Emitted upon the compilation start (initial or incremental).
 - `first_success` - Emitted upon first successful compilation.
-- `subsequent_success` - Emitted upon every subsequent successful compilation.
+- `success` - Emitted upon every successful compilation.
 - `compile_errors` - Emitted upon every failing compilation.
 - `file_emitted` - Emitted upon every file transpiled if `--listEmittedFiles` is used.
+- `exit` - Emitted when `tsc-watch` exits, with the exit code and the signal.
 
 Once subscribed to the relevant events, start the client by running `watch.start()`
 

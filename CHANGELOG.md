@@ -1,23 +1,23 @@
 # @gilamran/tsc-watch CHANGELOG
-## v8.0.0-beta.2 - 29/12/2026
-- breaking: `tsc-watch` now exits with the exit code of the compiler. With `--noWatch` it always exited with 0, even when the compilation failed.
-- breaking: When started with the client and `--noWatch`, `tsc-watch` now exits when the compilation and the commands are done, and the client emits `exit`. Before, it never exited.
-- breaking: Removed the unused `index.js`. Use `tsc-watch/client` for the client.
-- fix: `--compileCommand` supports quoted paths with spaces.
-- fix: Asking the client to run a command again twice in a row no longer leaves an extra process running.
-- fix: The `--onEmit` command is now stopped when `tsc-watch` is stopped.
+## v8.0.0 - 29/12/2026
 
-# @gilamran/tsc-watch CHANGELOG
-## v8.0.0-beta.1 - 29/12/2026
-- fix: On macOS and Linux, stopping a command also stops the processes it started when `ps` is missing or fails (slim Docker images, no terminal).
-- Removed the `ps-tree` dependency.
+Breaking changes:
+- Commands (`--onSuccess` etc.) now run in the system shell. `&&`, pipes and environment variables work, and characters like `&`, `;`, `*` and `$` have their shell meaning.
+- On Windows, single quotes no longer group arguments. Use double quotes.
+- `tsc-watch` exits with the exit code of the compiler. With `--noWatch` it always exited with 0, even when the compilation failed.
+- When started with the client and `--noWatch`, `tsc-watch` exits when the compilation and the commands are done, and the client emits `exit`. Before, it never exited.
+- The compiler runs with the same Node.js that runs `tsc-watch`, instead of the first `node` in the PATH.
+- Removed the unused `index.js`. Use `tsc-watch/client` for the client.
 
-# @gilamran/tsc-watch CHANGELOG
-## v8.0.0-beta.0 - 29/12/2026
-- breaking: Commands (`--onSuccess` etc.) now run in the system shell. `&&`, pipes and environment variables work. On Windows, single quotes no longer group arguments, use double quotes.
-- breaking: The compiler runs with the same Node.js that runs `tsc-watch`, instead of the first `node` in the PATH.
-- fix: On Windows, a command that is not found no longer crashes `tsc-watch`.
-- Removed the `cross-spawn` and `string-argv` dependencies.
+Fixes:
+- On macOS and Linux, stopping a command also stops the processes it started when `ps` is missing or fails (slim Docker images, no terminal).
+- The `--onEmit` command is stopped when `tsc-watch` is stopped.
+- Asking the client to run a command again twice in a row no longer leaves an extra process running.
+- On Windows, a command that is not found no longer crashes `tsc-watch`.
+- `--compileCommand` supports quoted paths with spaces.
+
+Dependencies:
+- Removed `cross-spawn`, `string-argv` and `ps-tree`.
 
 # @gilamran/tsc-watch CHANGELOG
 ## v7.2.2 - 29/12/2026
