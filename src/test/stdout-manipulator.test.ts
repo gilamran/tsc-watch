@@ -33,6 +33,14 @@ describe('stdout-manipulator', () => {
                 expect(compilationError).toEqual(true);
             });
 
+            it.each([
+                ['Found 1 error in a.ts:1', true],
+                ['Found 10 errors in 2 files.', true],
+                ['Found 0 errors in 12ms.', false],
+            ])('Should detect errors in "%s": %s', (line, expected) => {
+                expect(detectState(line).compilationError).toEqual(expected);
+            });
+
             it('Should detect a compilation complete', async () => {
                 const { compilationComplete } = detectState('[\x1B[90m11:32:26 AM\x1B[0m] Found 4 errors. Watching for file changes.');
                 expect(compilationComplete).toEqual(true);

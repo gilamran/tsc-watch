@@ -2,6 +2,8 @@
 ## v8.0.0-beta.2 - 29/12/2026
 - breaking: `tsc-watch` now exits with the exit code of the compiler. With `--noWatch` it always exited with 0, even when the compilation failed.
 - breaking: When started with the client and `--noWatch`, `tsc-watch` now exits when the compilation and the commands are done, and the client emits `exit`. Before, it never exited.
+- breaking: Removed the unused `index.js`. Use `tsc-watch/client` for the client.
+- fix: `--compileCommand` supports quoted paths with spaces.
 - fix: Asking the client to run a command again twice in a row no longer leaves an extra process running.
 - fix: The `--onEmit` command is now stopped when `tsc-watch` is stopped.
 

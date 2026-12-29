@@ -44,6 +44,12 @@ function extractCommand(args: string[], command: string): boolean {
   return false;
 }
 
+// Splits on spaces, except inside quotes. A quote without a pair is a normal character
+function splitCommand(command: string): string[] {
+  const words = command.match(/(?:"[^"]*"|'[^']*'|\S)+/g) || [];
+  return words.map((word) => word.replace(/"([^"]*)"|'([^']*)'/g, (_quoted, a = '', b = '') => a + b));
+}
+
 export function extractArgs(inputArgs: string[]) {
   const cleanArgs = removeRunnerArgs(inputArgs);
   const noWatch = extractCommand(cleanArgs, '--noWatch');
@@ -68,9 +74,9 @@ export function extractArgs(inputArgs: string[]) {
 
   let maxNodeMem: string | null = null;
   if (compileCommand) {
-    const compileCommandArgs = compileCommand.split(' ');
-    compilationRunner = compileCommandArgs[0];
-    compilationRunnerArgs.push(...compileCommandArgs.slice(1));
+    const [program, ...programArgs] = splitCommand(compileCommand);
+    compilationRunner = program;
+    compilationRunnerArgs.push(...programArgs);
   } else {
     compilationRunner = process.execPath;
     maxNodeMem = extractCommandWithValue(args, '--maxNodeMem');

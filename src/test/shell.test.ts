@@ -128,6 +128,14 @@ describe('Running commands', () => {
       expect(lines()).toEqual(['["done"]']);
     });
 
+    it('Should support a quoted path with spaces in compileCommand', async () => {
+      const compiler = join(dir, 'my compiler.js');
+      writeFileSync(compiler, `require(${JSON.stringify(require.resolve('typescript/lib/tsc.js'))});`);
+      start('--compileCommand', `node "${compiler}"`, '--onSuccess', `node "${script}" done`);
+      await waitFor(() => lines().length === 1, 20000);
+      expect(lines()).toEqual(['["done"]']);
+    });
+
     it('Should keep watching when the command is not found', async () => {
       const messages: string[] = [];
       start('--onSuccess', 'no-such-command-tsc-watch');

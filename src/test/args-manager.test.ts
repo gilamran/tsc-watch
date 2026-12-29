@@ -157,4 +157,16 @@ describe('Args Manager', () => {
     expect(extractArgs(['node', 'tsc-watch.js', '--listEmittedFiles', '1.ts']).args.includes('--listEmittedFiles')).toBe(true);
   });
 
+
+  it.each([
+    ['tsgo', ['tsgo']],
+    ['yarn  tsgo', ['yarn', 'tsgo']],
+    ['node "/my dir/tsc.js" --flag', ['node', '/my dir/tsc.js', '--flag']],
+    ["'/my dir/tsgo' --a='b c'", ['/my dir/tsgo', '--a=b c']],
+    ['C:\\bin\\tsgo.exe -x', ['C:\\bin\\tsgo.exe', '-x']],
+    ["/it's/tsgo", ["/it's/tsgo"]],
+  ])('Should split the compileCommand %s', (command, expected) => {
+    const parsed = extractArgs(['node', 'tsc-watch.js', '--compileCommand', command, '1.ts']);
+    expect([parsed.compilationRunner, ...parsed.compilationRunnerArgs]).toEqual(expected);
+  });
 });
