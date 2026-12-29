@@ -35,7 +35,7 @@ Notes:
 
 - Any child process (`COMMAND`) will be terminated before creating a new one.
 
-- To prevent the watch, use `--noWatch` or pass `--watch false` as a parameter.
+- To prevent the watch, use `--noWatch` or pass `--watch false` as a parameter. `tsc-watch` then exits with the exit code of the compiler.
 
 - tsc-watch supports tsgo (native compilation), by providing the compile command. `tsc-watch --compileCommand tsgo` or `tsc-watch --compileCommand "yarn tsgo"`
 

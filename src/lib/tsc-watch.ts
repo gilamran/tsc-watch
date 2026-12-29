@@ -61,6 +61,16 @@ function echoExit(code: number | null, signal: string | null) {
     process.kill(process.pid, signal);
   } else if (code !== null) {
     process.exitCode = code;
+    stopWaitingForClient();
+  }
+}
+
+// Listening to the client keeps this process open, even when there is nothing left to do.
+// Messages still work after this, for as long as a command is running.
+function stopWaitingForClient() {
+  const { channel } = process as { channel?: { unref(): void } };
+  if (channel) {
+    channel.unref();
   }
 }
 

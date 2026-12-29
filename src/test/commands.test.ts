@@ -140,6 +140,15 @@ describe('Commands', () => {
     expect(runs('server').filter(isAlive)).toHaveLength(1);
   });
 
+  it('Should emit exit with the exit code of the compiler, with --noWatch', async () => {
+    source(INVALID);
+    const onExit = jest.fn();
+    client.on('exit', onExit);
+    start('--noWatch');
+    await waitFor(() => onExit.mock.calls.length === 1, TIMEOUT);
+    expect(onExit).toHaveBeenCalledWith(2, null);
+  });
+
   // Windows has no signals: killing tsc-watch ends it before it can clean up
   const itWithSignals = process.platform === 'win32' ? it.skip : it;
   const options: [string, string][] = [

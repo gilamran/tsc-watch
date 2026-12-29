@@ -46,6 +46,7 @@ async function main() {
   const { TscWatchClient } = require(path.join(dir, 'node_modules', 'tsc-watch', 'client'));
   process.chdir(dir);
   const client = new TscWatchClient();
+  const noWatchClient = new TscWatchClient();
   let successes = 0;
   client.on('success', () => successes++);
   try {
@@ -55,8 +56,15 @@ async function main() {
     fs.appendFileSync(source, 'export const b = 2;\n');
     await waitFor('onSuccess runs again after a change', () => lines().length === 2);
     await waitFor('the old process is stopped', () => !isAlive(Number(lines()[0])));
+
+    fs.writeFileSync(source, 'export const a: string = 1;\n');
+    let exitCode;
+    noWatchClient.on('exit', (code) => (exitCode = code));
+    noWatchClient.start('--noWatch', '--outDir', 'out dir', 'a.ts');
+    await waitFor('a failed --noWatch compilation exits with 2', () => exitCode === 2);
   } finally {
     client.kill();
+    noWatchClient.kill();
     lines().map(Number).filter(isAlive).forEach((pid) => process.kill(pid, 'SIGKILL'));
   }
 }
