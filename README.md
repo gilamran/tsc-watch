@@ -1,4 +1,4 @@
-[![Build Status](https://travis-ci.com/gilamran/tsc-watch.svg?branch=master)](https://travis-ci.com/gilamran/tsc-watch)
+[![Tests](https://github.com/gilamran/tsc-watch/actions/workflows/test.yml/badge.svg?branch=master)](https://github.com/gilamran/tsc-watch/actions/workflows/test.yml)
 
 # The nodemon for TypeScript
 
