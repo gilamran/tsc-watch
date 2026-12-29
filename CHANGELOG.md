@@ -1,4 +1,9 @@
 # @gilamran/tsc-watch CHANGELOG
+## v8.0.0-beta.1 - 29/12/2026
+- fix: On macOS and Linux, stopping a command also stops the processes it started when `ps` is missing or fails (slim Docker images, no terminal).
+- Removed the `ps-tree` dependency.
+
+# @gilamran/tsc-watch CHANGELOG
 ## v8.0.0-beta.0 - 29/12/2026
 - breaking: Commands (`--onSuccess` etc.) now run in the system shell. `&&`, pipes and environment variables work. On Windows, single quotes no longer group arguments, use double quotes.
 - breaking: The compiler runs with the same Node.js that runs `tsc-watch`, instead of the first `node` in the PATH.

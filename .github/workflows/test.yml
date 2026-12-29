@@ -31,7 +31,9 @@ jobs:
     name: linux without ps
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    container: node:24-slim
+    container:
+      image: node:24-slim
+      options: --init # reaps stopped processes, so the tests can see that they are gone
     steps:
       - uses: actions/checkout@v7
       - name: Check that ps is missing
