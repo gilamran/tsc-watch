@@ -1,4 +1,11 @@
 # @gilamran/tsc-watch CHANGELOG
+## v8.0.0-beta.0 - 29/12/2026
+- breaking: Commands (`--onSuccess` etc.) now run in the system shell. `&&`, pipes and environment variables work. On Windows, single quotes no longer group arguments, use double quotes.
+- breaking: The compiler runs with the same Node.js that runs `tsc-watch`, instead of the first `node` in the PATH.
+- fix: On Windows, a command that is not found no longer crashes `tsc-watch`.
+- Removed the `cross-spawn` and `string-argv` dependencies.
+
+# @gilamran/tsc-watch CHANGELOG
 ## v7.2.2 - 29/12/2026
 - security: Updated `cross-spawn` to 7.1.2, fixes command and argument injection vulnerabilities on Windows (GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f)
 - Updated dev dependencies

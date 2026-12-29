@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 
 import nodeCleanup, { uninstall } from 'node-cleanup';
-import spawn from 'cross-spawn';
 import { run } from './runner';
 import { extractArgs } from './args-manager';
 import { debounce } from './debounce';
 import { manipulate, detectState, deleteClear, print } from './stdout-manipulator';
 import { createInterface } from 'readline';
-import { ChildProcess } from 'child_process';
+import { spawn } from 'child_process';
+import { spawnProgram } from './shell';
 
 let firstTime = true;
 let firstSuccessKiller: (() => Promise<void>) | null = null;
@@ -32,6 +32,7 @@ const {
   silent,
   compilationRunner,
   compilationRunnerArgs,
+  compileCommand,
   args,
 } = extractArgs(process.argv);
 
@@ -143,7 +144,10 @@ function echoExit(code: number | null, signal: string | null) {
 }
 
 let compilationErrorSinceStart = false;
-const tscProcess = spawn(compilationRunner, [...compilationRunnerArgs, ...args]);
+const tscArgs = [...compilationRunnerArgs, ...args];
+const tscProcess = compileCommand
+  ? spawnProgram(compilationRunner, tscArgs)
+  : spawn(compilationRunner, tscArgs);
 if (!tscProcess.stdout) {
   throw new Error('Unable to read Typescript stdout');
 }

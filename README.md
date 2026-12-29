@@ -29,7 +29,9 @@ Notes:
 
 - That all the above `COMMAND`s will be killed on process exit. (Using `SIGTERM`)
 
-- A `COMMAND` is a single command and not multi command like `script1.sh && script2.sh`
+- A `COMMAND` runs in the system shell (`cmd.exe` on Windows, `/bin/sh` elsewhere), so `script1.sh && script2.sh`, pipes and environment variables work.
+
+- On Windows, use double quotes and not single quotes around arguments with spaces: `--onSuccess "node app.js \"hello world\""`
 
 - Any child process (`COMMAND`) will be terminated before creating a new one.
 

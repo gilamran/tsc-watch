@@ -1,6 +1,5 @@
 import psTree from 'ps-tree';
-import spawn from 'cross-spawn';
-import { ChildProcess, exec } from 'child_process';
+import { ChildProcess, exec, spawn } from 'child_process';
 
 let KILL_SIGNAL = '15'; // SIGTERM
 let hasPS = true;

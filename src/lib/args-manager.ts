@@ -72,7 +72,7 @@ export function extractArgs(inputArgs: string[]) {
     compilationRunner = compileCommandArgs[0];
     compilationRunnerArgs.push(...compileCommandArgs.slice(1));
   } else {
-    compilationRunner = 'node';
+    compilationRunner = process.execPath;
     maxNodeMem = extractCommandWithValue(args, '--maxNodeMem');
     if (maxNodeMem) {
       compilationRunnerArgs.push(`--max_old_space_size=${maxNodeMem}`);
@@ -106,6 +106,7 @@ export function extractArgs(inputArgs: string[]) {
     silent,
     compilationRunner,
     compilationRunnerArgs,
+    compileCommand,
     maxNodeMem,
     args,
   };
