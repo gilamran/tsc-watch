@@ -1,5 +1,7 @@
 # @gilamran/tsc-watch CHANGELOG
 ## v8.0.0-beta.2 - 29/12/2026
+- breaking: `tsc-watch` now exits with the exit code of the compiler. With `--noWatch` it always exited with 0, even when the compilation failed.
+- fix: Asking the client to run a command again twice in a row no longer leaves an extra process running.
 - fix: The `--onEmit` command is now stopped when `tsc-watch` is stopped.
 
 # @gilamran/tsc-watch CHANGELOG

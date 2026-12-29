@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import nodeCleanup, { uninstall } from 'node-cleanup';
-import { run } from './runner';
+import { Command } from './command';
 import { extractArgs } from './args-manager';
 import { debounce } from './debounce';
 import { manipulate, detectState, deleteClear, print } from './stdout-manipulator';
@@ -10,12 +10,6 @@ import { spawn } from 'child_process';
 import { spawnProgram } from './shell';
 
 let firstTime = true;
-let firstSuccessKiller: (() => Promise<void>) | null = null;
-let successKiller: (() => Promise<void>) | null = null;
-let failureKiller: (() => Promise<void>) | null = null;
-let emitKiller: (() => Promise<void>) | null = null;
-let compilationStartedKiller: (() => Promise<void>) | null = null;
-let compilationCompleteKiller: (() => Promise<void>) | null = null;
 
 const {
   onFirstSuccessCommand,
@@ -36,112 +30,37 @@ const {
   args,
 } = extractArgs(process.argv);
 
-let runningKillProcessesPromise: Promise<number> | null = null;
-function killProcesses(currentCompilationId: number, killAll: boolean): Promise<number> {
-  if (runningKillProcessesPromise) {
-    return runningKillProcessesPromise.then(() => currentCompilationId);
-  }
+const commands = {
+  compilationStarted: new Command(onCompilationStarted),
+  compilationComplete: new Command(onCompilationComplete),
+  firstSuccess: new Command(onFirstSuccessCommand),
+  success: new Command(onSuccessCommand),
+  failure: new Command(onFailureCommand),
+  emit: new Command(onEmitCommand),
+};
 
-  const promisesToWaitFor: Promise<any>[] = [];
-  if (killAll && firstSuccessKiller) {
-    promisesToWaitFor.push(firstSuccessKiller());
-    firstSuccessKiller = null;
-  }
-
-  if (successKiller) {
-    promisesToWaitFor.push(successKiller());
-    successKiller = null;
-  }
-
-  if (failureKiller) {
-    promisesToWaitFor.push(failureKiller());
-    failureKiller = null;
-  }
-
-  if (compilationStartedKiller) {
-    promisesToWaitFor.push(compilationStartedKiller());
-    compilationStartedKiller = null;
-  }
-
-  if (compilationCompleteKiller) {
-    promisesToWaitFor.push(compilationCompleteKiller());
-    compilationCompleteKiller = null;
-  }
-
-  runningKillProcessesPromise = Promise.all(promisesToWaitFor).then(() => {
-    runningKillProcessesPromise = null;
-    return currentCompilationId;
-  });
-
-  return runningKillProcessesPromise;
+// The first success command keeps running, and the emit command has its own timing
+function stopCompilationCommands(): Promise<unknown> {
+  return Promise.all([
+    commands.compilationStarted.stop(),
+    commands.compilationComplete.stop(),
+    commands.success.stop(),
+    commands.failure.stop(),
+  ]);
 }
 
-let runningKillEmitProcessesPromise: Promise<number> | null = null;
-// The same as `killProcesses`, but we separate it to avoid canceling each other
-function killEmitProcesses(currentEmitId: number): Promise<number> {
-  if (runningKillEmitProcessesPromise) {
-    return runningKillEmitProcessesPromise.then(() => currentEmitId);
-  }
-
-  let emitKilled = Promise.resolve();
-  if (emitKiller) {
-    emitKilled = emitKiller();
-    emitKiller = null;
-  }
-
-  runningKillEmitProcessesPromise = emitKilled.then(() => {
-    runningKillEmitProcessesPromise = null;
-    return currentEmitId;
-  });
-
-  return runningKillEmitProcessesPromise;
-}
-
-function runOnCompilationStarted(): void {
-  if (onCompilationStarted) {
-    compilationStartedKiller = run(onCompilationStarted);
-  }
-}
-
-function runOnCompilationComplete(): void {
-  if (onCompilationComplete) {
-    compilationCompleteKiller = run(onCompilationComplete);
-  }
-}
-
-function runOnFailureCommand(): void {
-  if (onFailureCommand) {
-    failureKiller = run(onFailureCommand);
-  }
-}
-
-function runOnFirstSuccessCommand(): void {
-  if (onFirstSuccessCommand) {
-    firstSuccessKiller = run(onFirstSuccessCommand);
-  }
-}
-
-function runOnSuccessCommand(): void {
-  if (onSuccessCommand) {
-    successKiller = run(onSuccessCommand);
-  }
-}
-
-const debouncedEmit = onEmitCommand
-  ? debounce(() => {
-      emitKiller = run(onEmitCommand);
-    }, onEmitDebounceMs)
-  : undefined;
-
-function runOnEmitCommand(): void {
-  debouncedEmit?.();
-}
+const startEmitCommand = debounce(() => commands.emit.start(), onEmitDebounceMs);
 
 let cleaningUp = false;
 function echoExit(code: number | null, signal: string | null) {
   // During cleanup we stopped the compiler ourselves, and still have to stop the commands
-  if (signal !== null && !cleaningUp) {
+  if (cleaningUp) {
+    return;
+  }
+  if (signal !== null) {
     process.kill(process.pid, signal);
+  } else if (code !== null) {
+    process.exitCode = code;
   }
 }
 
@@ -167,9 +86,12 @@ let emitId = 0;
 
 function triggerOnEmit() {
   if (onEmitCommand) {
-    killEmitProcesses(++emitId).then(
-      (previousEmitId) => previousEmitId === emitId && runOnEmitCommand(),
-    );
+    const currentEmitId = ++emitId;
+    commands.emit.stop().then(() => {
+      if (currentEmitId === emitId) {
+        startEmitCommand();
+      }
+    });
   }
 }
 
@@ -196,86 +118,59 @@ rl.on('line', function (input) {
   }
 
   if (compilationStarted) {
-    compilationId++;
-    killProcesses(compilationId, false).then((previousCompilationId) => {
-      if (previousCompilationId !== compilationId) {
+    const currentCompilationId = ++compilationId;
+    stopCompilationCommands().then(() => {
+      if (currentCompilationId !== compilationId) {
         return;
       }
-      runOnCompilationStarted();
+      commands.compilationStarted.start();
       Signal.emitStarted();
     });
   }
 
   if (compilationComplete) {
-    compilationId++;
-    killProcesses(compilationId, false).then((previousCompilationId) => {
-      if (previousCompilationId !== compilationId) {
+    const currentCompilationId = ++compilationId;
+    stopCompilationCommands().then(() => {
+      if (currentCompilationId !== compilationId) {
         return;
       }
-      runOnCompilationComplete();
+      commands.compilationComplete.start();
 
       if (compilationErrorSinceStart) {
         Signal.emitFail();
-        runOnFailureCommand();
+        commands.failure.start();
       } else {
         if (firstTime) {
           firstTime = false;
           Signal.emitFirstSuccess();
-          runOnFirstSuccessCommand();
+          commands.firstSuccess.start();
           triggerOnEmit();
         }
 
         Signal.emitSuccess();
-        runOnSuccessCommand();
+        commands.success.start();
       }
     });
   }
 });
 
-if (typeof process.on === 'function') {
-  process.on('message', (msg: string) => {
-    switch (msg) {
-      case 'run-on-compilation-started-command':
-        if (compilationStartedKiller) {
-          compilationStartedKiller().then(runOnCompilationStarted);
-        }
-        break;
+const commandsByMessage: { [message: string]: Command | undefined } = {
+  'run-on-compilation-started-command': commands.compilationStarted,
+  'run-on-compilation-complete-command': commands.compilationComplete,
+  'run-on-first-success-command': commands.firstSuccess,
+  'run-on-success-command': commands.success,
+  'run-on-failure-command': commands.failure,
+  'run-on-emit-command': commands.emit,
+};
 
-      case 'run-on-compilation-complete-command':
-        if (compilationCompleteKiller) {
-          compilationCompleteKiller().then(runOnCompilationComplete);
-        }
-        break;
-
-      case 'run-on-first-success-command':
-        if (firstSuccessKiller) {
-          firstSuccessKiller().then(runOnFirstSuccessCommand);
-        }
-        break;
-
-      case 'run-on-failure-command':
-        if (failureKiller) {
-          failureKiller().then(runOnFailureCommand);
-        }
-        break;
-
-      case 'run-on-success-command':
-        if (successKiller) {
-          successKiller().then(runOnSuccessCommand);
-        }
-        break;
-
-      case 'run-on-emit-command':
-        if (emitKiller) {
-          emitKiller().then(runOnEmitCommand);
-        }
-        break;
-
-      default:
-        console.log('Unknown message', msg);
-    }
-  });
-}
+process.on('message', (message: string) => {
+  const command = commandsByMessage[message];
+  if (command) {
+    command.restart();
+  } else {
+    console.log('Unknown message', message);
+  }
+});
 
 const sendSignal = (msg: string) => {
   if (process.send) {
@@ -296,7 +191,7 @@ nodeCleanup((_exitCode: number | null, signal: string | null) => {
   if (signal) {
     tscProcess.kill(signal as NodeJS.Signals);
   }
-  Promise.all([killProcesses(0, true), killEmitProcesses(0)]).then(() => process.exit());
+  Promise.all(Object.values(commands).map((command) => command.close())).then(() => process.exit());
   // don't call cleanup handler again
   uninstall();
   return false;

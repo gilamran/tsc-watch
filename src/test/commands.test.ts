@@ -1,3 +1,4 @@
+import { spawn } from 'child_process';
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
@@ -129,6 +130,16 @@ describe('Commands', () => {
     expect(isAlive(second)).toBe(true);
   });
 
+  it('Should leave one process running when asked to run again twice in a row', async () => {
+    start('--onSuccess', server('server'));
+    await waitForRuns('server', 1);
+    client.runOnSuccessCommand();
+    client.runOnSuccessCommand();
+    await waitForRuns('server', 2);
+    await wait(1500); // time for an extra process to show up
+    expect(runs('server').filter(isAlive)).toHaveLength(1);
+  });
+
   // Windows has no signals: killing tsc-watch ends it before it can clean up
   const itWithSignals = process.platform === 'win32' ? it.skip : it;
   const options: [string, string][] = [
@@ -147,5 +158,25 @@ describe('Commands', () => {
     await exited;
     await waitFor(() => !isAlive(pid), 3000).catch(() => {});
     expect(isAlive(pid)).toBe(false);
+  });
+});
+
+describe('Exit code with --noWatch', () => {
+  const exitCodes: [string, string, number][] = [
+    ['0 when the compilation succeeds', VALID, 0],
+    ['the exit code of the compiler when it fails', INVALID, 2],
+  ];
+
+  it.each(exitCodes)('Should be %s', async (_name, code, expected) => {
+    const dir = mkdtempSync(join(tmpdir(), 'tsc-watch exit '));
+    writeFileSync(join(dir, 'a.ts'), code);
+    writeFileSync(
+      join(dir, 'tsconfig.json'),
+      '{ "compilerOptions": { "outDir": "out", "types": [] }, "files": ["a.ts"] }',
+    );
+    const child = spawn(process.execPath, [TSC_WATCH, '--noWatch', '-p', dir]);
+    const exitCode = await new Promise((resolve) => child.on('exit', resolve));
+    fsExtra.removeSync(dir);
+    expect(exitCode).toBe(expected);
   });
 });
