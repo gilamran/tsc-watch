@@ -1,0 +1,40 @@
+name: Tests
+
+on:
+  push:
+    branches: [master, v8]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm test
+
+  # Stopping commands works differently on systems without `ps`
+  test-without-ps:
+    name: linux without ps
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    container: node:24-slim
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check that ps is missing
+        run: if command -v ps; then exit 1; fi
+      - run: npm ci
+      - run: npm test
