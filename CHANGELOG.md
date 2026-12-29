@@ -1,4 +1,8 @@
 # @gilamran/tsc-watch CHANGELOG
+## v8.0.0-beta.2 - 29/12/2026
+- fix: The `--onEmit` command is now stopped when `tsc-watch` is stopped.
+
+# @gilamran/tsc-watch CHANGELOG
 ## v8.0.0-beta.1 - 29/12/2026
 - fix: On macOS and Linux, stopping a command also stops the processes it started when `ps` is missing or fails (slim Docker images, no terminal).
 - Removed the `ps-tree` dependency.

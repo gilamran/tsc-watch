@@ -137,8 +137,10 @@ function runOnEmitCommand(): void {
   debouncedEmit?.();
 }
 
+let cleaningUp = false;
 function echoExit(code: number | null, signal: string | null) {
-  if (signal !== null) {
+  // During cleanup we stopped the compiler ourselves, and still have to stop the commands
+  if (signal !== null && !cleaningUp) {
     process.kill(process.pid, signal);
   }
 }
@@ -290,10 +292,11 @@ const Signal = {
 };
 
 nodeCleanup((_exitCode: number | null, signal: string | null) => {
+  cleaningUp = true;
   if (signal) {
     tscProcess.kill(signal as NodeJS.Signals);
   }
-  killProcesses(0, true).then(() => process.exit());
+  Promise.all([killProcesses(0, true), killEmitProcesses(0)]).then(() => process.exit());
   // don't call cleanup handler again
   uninstall();
   return false;
