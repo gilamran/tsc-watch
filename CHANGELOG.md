@@ -1,4 +1,9 @@
 # @gilamran/tsc-watch CHANGELOG
+## v7.2.2 - 29/12/2026
+- security: Updated `cross-spawn` to 7.1.2, fixes command and argument injection vulnerabilities on Windows (GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f)
+- Updated dev dependencies
+
+# @gilamran/tsc-watch CHANGELOG
 ## v7.2.1 - 28/06/2026
 - support for node Typescript 7+
 - fix: Fixed issue with `--maxNodeMem` argument.
