@@ -1,4 +1,4 @@
-[![Build Status](https://travis-ci.com/gilamran/tsc-watch.svg?branch=master)](https://travis-ci.com/gilamran/tsc-watch)
+[![Tests](https://github.com/gilamran/tsc-watch/actions/workflows/test.yml/badge.svg?branch=master)](https://github.com/gilamran/tsc-watch/actions/workflows/test.yml)
 
 # The nodemon for TypeScript
 
@@ -29,11 +29,13 @@ Notes:
 
 - That all the above `COMMAND`s will be killed on process exit. (Using `SIGTERM`)
 
-- A `COMMAND` is a single command and not multi command like `script1.sh && script2.sh`
+- A `COMMAND` runs in the system shell (`cmd.exe` on Windows, `/bin/sh` elsewhere), so `script1.sh && script2.sh`, pipes and environment variables work.
+
+- On Windows, use double quotes and not single quotes around arguments with spaces: `--onSuccess "node app.js \"hello world\""`
 
 - Any child process (`COMMAND`) will be terminated before creating a new one.
 
-- To prevent the watch, use `--noWatch` or pass `--watch false` as a parameter.
+- To prevent the watch, use `--noWatch` or pass `--watch false` as a parameter. `tsc-watch` then exits with the exit code of the compiler.
 
 - tsc-watch supports tsgo (native compilation), by providing the compile command. `tsc-watch --compileCommand tsgo` or `tsc-watch --compileCommand "yarn tsgo"`
 
@@ -97,9 +99,10 @@ The client is implemented as an instance of `Node.JS`'s `EventEmitter`, with the
 
 - `started` - Emitted upon the compilation start (initial or incremental).
 - `first_success` - Emitted upon first successful compilation.
-- `subsequent_success` - Emitted upon every subsequent successful compilation.
+- `success` - Emitted upon every successful compilation.
 - `compile_errors` - Emitted upon every failing compilation.
 - `file_emitted` - Emitted upon every file transpiled if `--listEmittedFiles` is used.
+- `exit` - Emitted when `tsc-watch` exits, with the exit code and the signal.
 
 Once subscribed to the relevant events, start the client by running `watch.start()`
 

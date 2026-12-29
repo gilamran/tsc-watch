@@ -1,4 +1,25 @@
 # @gilamran/tsc-watch CHANGELOG
+## v8.0.0 - 29/12/2026
+
+Breaking changes:
+- Commands (`--onSuccess` etc.) now run in the system shell. `&&`, pipes and environment variables work, and characters like `&`, `;`, `*` and `$` have their shell meaning.
+- On Windows, single quotes no longer group arguments. Use double quotes.
+- `tsc-watch` exits with the exit code of the compiler. With `--noWatch` it always exited with 0, even when the compilation failed.
+- When started with the client and `--noWatch`, `tsc-watch` exits when the compilation and the commands are done, and the client emits `exit`. Before, it never exited.
+- The compiler runs with the same Node.js that runs `tsc-watch`, instead of the first `node` in the PATH.
+- Removed the unused `index.js`. Use `tsc-watch/client` for the client.
+
+Fixes:
+- On macOS and Linux, stopping a command also stops the processes it started when `ps` is missing or fails (slim Docker images, no terminal).
+- The `--onEmit` command is stopped when `tsc-watch` is stopped.
+- Asking the client to run a command again twice in a row no longer leaves an extra process running.
+- On Windows, a command that is not found no longer crashes `tsc-watch`.
+- `--compileCommand` supports quoted paths with spaces.
+
+Dependencies:
+- Removed `cross-spawn`, `string-argv` and `ps-tree`.
+
+# @gilamran/tsc-watch CHANGELOG
 ## v7.2.2 - 29/12/2026
 - security: Updated `cross-spawn` to 7.1.2, fixes command and argument injection vulnerabilities on Windows (GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f)
 - Updated dev dependencies

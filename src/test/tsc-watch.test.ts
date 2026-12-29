@@ -1,5 +1,5 @@
 import { Driver } from './driver';
-import { waitFor, wait } from './test-utils';
+import { waitFor } from './test-utils';
 
 describe('TSC-Watch child process messages', () => {
   let driver: Driver;
@@ -7,37 +7,41 @@ describe('TSC-Watch child process messages', () => {
   beforeEach(() => (driver = new Driver()));
   afterEach(() => driver.dispose());
 
+  // Changing a file before the first compilation is done doesn't cause a second one
   it('Should send "started" on compilation start', async () => {
-    const listener = jest.fn();
-    driver.subscribe('started', listener).startWatch();
-    await wait(5000);
+    const started = jest.fn();
+    const success = jest.fn();
+    driver.subscribe('started', started).subscribe('success', success).startWatch();
+    await waitFor(() => success.mock.calls.length === 1);
+    expect(started).toHaveBeenCalledTimes(1);
     driver.modifyToAValidChange();
-    return waitFor(() => listener.mock.calls.length === 2);
+    await waitFor(() => started.mock.calls.length === 2);
   });
 
-  it('Should send "first_success" on first success', async () => {
-    const listener = jest.fn();
-    driver.subscribe('first_success', listener).startWatch();
-    await wait(5000);
+  it('Should send "first_success" only on first success', async () => {
+    const firstSuccess = jest.fn();
+    const success = jest.fn();
+    driver.subscribe('first_success', firstSuccess).subscribe('success', success).startWatch();
+    await waitFor(() => success.mock.calls.length === 1);
     driver.modifyToAValidChange();
-    return waitFor(() => listener.mock.calls.length === 1);
+    await waitFor(() => success.mock.calls.length === 2);
+    expect(firstSuccess).toHaveBeenCalledTimes(1);
   });
 
   it('Should send "success" on subsequent successes', async () => {
     const listener = jest.fn();
     driver.subscribe('success', listener).startWatch();
-    await wait(5000);
+    await waitFor(() => listener.mock.calls.length === 1);
     driver.modifyToAValidChange();
-    return waitFor(() => listener.mock.calls.length === 2);
+    await waitFor(() => listener.mock.calls.length === 2);
   });
 
   it('Should send "compile_errors" when tsc compile errors occur', async () => {
     const listener = jest.fn();
     driver.subscribe('compile_errors', listener).startWatch({ failFirst: true });
-    await wait(5000);
+    await waitFor(() => listener.mock.calls.length === 1);
     driver.modifyToAnInvalidChange();
-
-    return waitFor(() => listener.mock.calls.length === 2);
+    await waitFor(() => listener.mock.calls.length === 2);
   });
 
   it('Should send "compile_errors" when pretty param was set', async () => {

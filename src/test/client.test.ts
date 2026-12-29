@@ -1,4 +1,4 @@
-import { arch, platform } from 'os';
+import { platform } from 'os';
 import { join } from 'path';
 import { TscWatchClient } from '../client';
 import {
@@ -86,8 +86,7 @@ describe('Client Events', () => {
 
       await new Promise((resolve) => setTimeout(resolve, 1000));
       await waitFor(() => callback.mock.calls.length > 0);
-      const expectedResult =
-        platform() === 'darwin' && arch() === 'arm64' ? [null, 'SIGKILL'] : [1, null];
+      const expectedResult = platform() === 'win32' ? [1, null] : [null, 'SIGKILL'];
       expect(callback.mock.calls[0]).toEqual(expectedResult);
     });
   });

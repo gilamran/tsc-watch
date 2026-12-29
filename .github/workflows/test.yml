@@ -1,0 +1,72 @@
+name: Tests
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-15-intel, windows-latest]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm test
+
+  # Stopping commands works differently on systems without `ps`
+  test-without-ps:
+    name: linux without ps
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    container:
+      image: node:24-slim
+      options: --init # reaps stopped processes, so the tests can see that they are gone
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check that ps is missing
+        run: if command -v ps; then exit 1; fi
+      - run: npm ci
+      - run: npm test
+
+  # The dev tools need a new Node.js, so build with it and then run the package on the old ones
+  package:
+    name: package on node ${{ matrix.node }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { node: 12.12.0, typescript: 4.9 }
+          - { node: 14, typescript: 4.9 }
+          - { node: 16, typescript: 5 }
+          - { node: 18, typescript: 5 }
+          - { node: 20, typescript: 6 }
+          - { node: 22, typescript: 7 }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm pack
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+          package-manager-cache: false
+      - run: node scripts/test-package.js tsc-watch-*.tgz ${{ matrix.typescript }}
